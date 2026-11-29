@@ -1,0 +1,3 @@
+border {{colors.outline_variant.default.hex_stripped}}ff
+focus {{colors.primary.default.hex_stripped}}ff
+urgent {{colors.error.default.hex_stripped}}ff

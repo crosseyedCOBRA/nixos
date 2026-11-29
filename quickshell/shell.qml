@@ -1,5 +1,6 @@
 import Quickshell
 import Quickshell.Io
+import Quickshell.Services.Mpris
 import Quickshell.Services.Pipewire
 import Quickshell.Services.SystemTray
 import QtQuick
@@ -79,6 +80,26 @@ ShellRoot {
         if (temp) root.tempC = Math.round(Number(temp) / 1000);
 
         root.online = lines.some(l => l.startsWith("connected"));
+
+        const dnd = lines.find(l => l.startsWith("DND "));
+        root.streamLive = dnd ? dnd.split(/\s+/)[1] === "true" : false;
+    }
+
+    // Stream mode = swaync's Do Not Disturb (no notification popups on
+    // stream), shown as the LIVE toggle on the main bar. Read with the stats
+    // every 2s, so turning DND on in swaync's panel shows here too.
+    property bool streamLive: false
+    Process {
+        id: streamToggle
+        command: [ "swaync-client", "-d" ]
+        onExited: statsProcess.running = true
+    }
+
+    // The media player the now-playing widget shows: the one playing, else
+    // the first one around (Spotify, YouTube Music, browsers, ...).
+    readonly property var player: {
+        const players = Mpris.players.values;
+        return players.find(p => p.isPlaying) || players[0] || null;
     }
 
     Process {
@@ -90,7 +111,8 @@ ShellRoot {
             " nmcli -t -f STATE general;" +
             " echo NPROC $(nproc);" +
             " echo ROUTE $(ip -4 -o route get 1.1.1.1 2>/dev/null | head -1);" +
-            " ip -4 -o addr show | sed 's/^/ADDR /'" ]
+            " ip -4 -o addr show | sed 's/^/ADDR /';" +
+            " echo DND $(swaync-client -D 2>/dev/null)" ]
         stdout: StdioCollector {
             onStreamFinished: root.parseStats(this.text)
         }
@@ -207,8 +229,22 @@ ShellRoot {
                             Text {
                                 anchors.centerIn: parent
                                 text: modelData.name
-                                color: modelData.focused ? root.colorBg : root.colorMuted
+                                color: modelData.focused ? root.colorBg
+                                    : !!modelData.occupied ? root.colorText
+                                    : root.colorMuted
                                 font.pixelSize: 12
+                            }
+
+                            // A dot under tags that have windows
+                            Rectangle {
+                                visible: !!modelData.occupied && !modelData.focused
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                anchors.bottom: parent.bottom
+                                anchors.bottomMargin: 2
+                                width: 4
+                                height: 2
+                                radius: 1
+                                color: root.colorBlue
                             }
 
                             MouseArea {
@@ -463,6 +499,59 @@ ShellRoot {
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 12
+
+                    // Now playing: click to play/pause, right-click for the
+                    // next track
+                    Text {
+                        visible: bar.isPrimary && root.player !== null && root.player.trackTitle !== ""
+                        Layout.maximumWidth: 320
+                        elide: Text.ElideRight
+                        text: !root.player ? ""
+                            : String.fromCodePoint(root.player.isPlaying ? 0xf04c : 0xf04b) + "  "
+                              + (root.player.trackArtist ? root.player.trackArtist + " – " : "")
+                              + root.player.trackTitle
+                        font.family: "JetBrainsMono Nerd Font"
+                        font.pixelSize: 13
+                        color: root.colorText
+
+                        MouseArea {
+                            anchors.fill: parent
+                            acceptedButtons: Qt.LeftButton | Qt.RightButton
+                            onClicked: mouse => {
+                                if (!root.player) return;
+                                if (mouse.button === Qt.RightButton) {
+                                    if (root.player.canGoNext) root.player.next();
+                                } else if (root.player.canTogglePlaying) {
+                                    root.player.togglePlaying();
+                                }
+                            }
+                        }
+                    }
+
+                    // Stream mode toggle: LIVE badge + Do Not Disturb
+                    Rectangle {
+                        visible: bar.isPrimary
+                        implicitWidth: liveLabel.implicitWidth + 14
+                        implicitHeight: 22
+                        radius: 4
+                        color: root.streamLive ? root.colorPink : root.colorSurface
+                        border.width: root.streamLive ? 0 : 1
+                        border.color: root.colorBorder
+
+                        Text {
+                            id: liveLabel
+                            anchors.centerIn: parent
+                            text: root.streamLive ? "● LIVE" : "LIVE"
+                            color: root.streamLive ? root.colorBg : root.colorMuted
+                            font.pixelSize: 12
+                            font.bold: true
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            onClicked: streamToggle.running = true
+                        }
+                    }
 
                     // System tray
                     RowLayout {

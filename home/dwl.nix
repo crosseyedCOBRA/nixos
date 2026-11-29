@@ -22,9 +22,9 @@ let
   };
 
   # dwl's state in the tags.json format the quickshell bar reads
-  # (../quickshell/shell.qml, the same file dwm-bar-state writes): per
-  # output the 9 tags, the layout name and whether its focused window is
-  # fullscreen (the bar hides then). dwlmsg -w reports each change as a
+  # (../quickshell/shell.qml): per output the 9 tags (viewed, urgent, has
+  # windows), the layout name and whether its focused window is fullscreen
+  # (the bar hides then). dwlmsg -w reports each change as a
   # flushed batch per output: "<output> tag <n> <state> <windows> <focused>"
   # for each tag (state 1 = viewed, 2 = urgent), "layout <name>",
   # "fullscreen 0|1", then a "tags ..." summary. That summary has its
@@ -57,14 +57,15 @@ let
             continue
         name, kind, args = parts[0], parts[1], parts[2:]
         mon = state.setdefault(name, {
-            "tags": [{"name": str(i + 1), "focused": False, "urgent": False}
-                     for i in range(9)],
+            "tags": [{"name": str(i + 1), "focused": False, "urgent": False,
+                      "occupied": False} for i in range(9)],
             "layout": "", "fullscreen": False})
         if kind == "tag" and len(args) == 4:
-            i, tagstate = int(args[0]), int(args[1])
+            i, tagstate, windows = int(args[0]), int(args[1]), int(args[2])
             if i < 9:
                 mon["tags"][i]["focused"] = tagstate == 1
                 mon["tags"][i]["urgent"] = tagstate == 2
+                mon["tags"][i]["occupied"] = windows > 0
         elif kind == "layout":
             mon["layout"] = " ".join(args)
         elif kind == "fullscreen":
@@ -185,6 +186,17 @@ in
     Unit.Description = "dwl notifications (swaync)";
     Service = {
       ExecStart = "${pkgs.swaynotificationcenter}/bin/swaync";
+      Restart = "on-failure";
+    };
+  };
+
+  # The volume popup (swayosd-client calls it from dwl's volume keys and
+  # Super+scroll). Its style follows the wallpaper: awesome-colors renders
+  # it and restarts this service.
+  systemd.user.services.dwl-osd = lib.recursiveUpdate inDwl {
+    Unit.Description = "dwl volume popup (swayosd)";
+    Service = {
+      ExecStart = "${pkgs.swayosd}/bin/swayosd-server";
       Restart = "on-failure";
     };
   };

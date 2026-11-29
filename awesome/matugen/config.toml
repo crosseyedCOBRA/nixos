@@ -24,6 +24,16 @@ output_path = "~/.cache/awesome/colors.json"
 input_path = "~/.config/matugen/awesome/templates/rofi-colors.rasi"
 output_path = "~/.cache/awesome/rofi-colors.rasi"
 
+# dwl's window borders (normal, focused, urgent): it reloads them on SIGUSR1
+[templates.dwl]
+input_path = "~/.config/matugen/awesome/templates/dwl-colors"
+output_path = "~/.cache/awesome/dwl-colors"
+
+# The volume popup (swayosd)
+[templates.swayosd]
+input_path = "~/.config/matugen/awesome/apps/swayosd.css"
+output_path = "~/.config/swayosd/style.css"
+
 [templates.hyprlock]
 input_path = "~/.config/matugen/awesome/apps/hyprlock-colors.conf"
 output_path = "~/.cache/hypr/hyprlock-colors.conf"

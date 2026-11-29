@@ -176,6 +176,8 @@ in
   xdg.configFile."matugen/awesome/apps/gtk3.css".source = ../hyprland/matugen/templates/gtk3.css;
   # swaync's colors (it @imports ~/.config/hypr/colors.css), for dwl
   xdg.configFile."matugen/awesome/apps/colors.css".source = ../hyprland/matugen/templates/colors.css;
+  # swayosd's colors (the volume popup)
+  xdg.configFile."matugen/awesome/apps/swayosd.css".source = ../hyprland/matugen/templates/swayosd.css;
   # hyprlock's colors (dwl's lock screen, see dwl-lock in ./dwl.nix)
   xdg.configFile."matugen/awesome/apps/hyprlock-colors.conf".source = ../hyprland/matugen/templates/hyprlock-colors.conf;
   xdg.configFile."matugen/awesome/apps/gtk4.css".source = ../hyprland/matugen/templates/gtk4.css;

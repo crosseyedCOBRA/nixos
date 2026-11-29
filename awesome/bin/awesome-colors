@@ -21,12 +21,15 @@ if [[ ${1:-} == --random-once ]]; then
     login="$(cat /proc/sys/kernel/random/boot_id 2>/dev/null)/${XDG_SESSION_ID:-}"
     [[ -n ${XDG_SESSION_ID:-} && $(cat "$stamp" 2>/dev/null) == "$login" ]] && exit 0
     printf '%s\n' "$login" > "$stamp"
-    dir=${WALLPAPER_DIR:-$HOME/.config/wallpapers}
-    img=$(find -L "$dir" -maxdepth 1 -type f \
-            \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) \
+    # Wallpapers come from two folders: ~/.config/wallpapers (the hyprland-
+    # dotfiles repo's, read-only) and ~/Pictures/wallpapers (drop new ones in
+    # there; no rebuild needed). WALLPAPER_DIR overrides both (space-separated).
+    read -ra dirs <<< "${WALLPAPER_DIR:-$HOME/.config/wallpapers $HOME/Pictures/wallpapers}"
+    img=$(find -L "${dirs[@]}" -maxdepth 1 -type f \
+            \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) 2>/dev/null \
             | shuf -n 1)
     if [[ -z $img ]]; then
-        notify-send -u critical "awesome-colors" "No images found in $dir"
+        notify-send -u critical "awesome-colors" "No images found in ${dirs[*]}"
         exit 1
     fi
 else
@@ -69,5 +72,12 @@ for sock in /tmp/kitty-*; do
 done
 
 pgrep -x swaync >/dev/null && swaync-client --reload-css >/dev/null 2>&1
+
+# dwl rereads its border colors (~/.cache/awesome/dwl-colors) on SIGUSR1.
+pkill -USR1 -x dwl
+
+# swayosd-server (the volume popup) only reads its stylesheet at startup;
+# it's a dwl session service (../../home/dwl.nix), so let systemd restart it.
+systemctl --user --no-block try-restart dwl-osd.service
 
 exit 0

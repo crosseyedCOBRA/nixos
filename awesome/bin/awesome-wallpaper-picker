@@ -12,15 +12,18 @@ set -uo pipefail
 # Pressing the bind again while rofi is open closes it.
 pkill -x rofi && exit 0
 
-dir=${WALLPAPER_DIR:-$HOME/.config/wallpapers}
+# Wallpapers come from two folders: ~/.config/wallpapers (the hyprland-
+# dotfiles repo's, read-only) and ~/Pictures/wallpapers (drop new ones in
+# there; no rebuild needed). WALLPAPER_DIR overrides both (space-separated).
+read -ra dirs <<< "${WALLPAPER_DIR:-$HOME/.config/wallpapers $HOME/Pictures/wallpapers}"
 thumbs=~/.cache/awesome/thumbs
 mkdir -p "$thumbs"
 
-mapfile -t imgs < <(find -L "$dir" -maxdepth 1 -type f \
-                      \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) \
+mapfile -t imgs < <(find -L "${dirs[@]}" -maxdepth 1 -type f \
+                      \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) 2>/dev/null \
                       | sort)
 if (( ${#imgs[@]} == 0 )); then
-    notify-send -u critical "Wallpaper" "No images found in $dir"
+    notify-send -u critical "Wallpaper" "No images found in ${dirs[*]}"
     exit 1
 fi
 
