@@ -3,7 +3,7 @@
 # nixpkgs' programs.dwl starts dwl with a command that hands WAYLAND_DISPLAY
 # to systemd user services and starts dwl-session.target (which pulls in
 # graphical-session.target). config.h in the repo is the config.
-{ inputs, pkgs, username, ... }:
+{ inputs, lib, pkgs, username, ... }:
 
 {
   programs.dwl = {
@@ -11,6 +11,13 @@
     package = pkgs.dwl.overrideAttrs (old: {
       src = inputs.dwl;
       version = "0.9-mine";
+      # My fork is dwl v0.9, written for wlroots 0.20. When nixpkgs' dwl
+      # recipe moves to a newer wlroots, keep building mine with 0.20:
+      # whichever wlroots the recipe uses is swapped for it. Update this
+      # together with the fork (to a dwl release for the newer wlroots).
+      buildInputs = map
+        (p: if lib.hasPrefix "wlroots" (p.pname or "") then pkgs.wlroots_0_20 else p)
+        old.buildInputs;
     });
     # Name the desktop, so xdg-desktop-portal picks dwl's portals
     # (dwl-portals.conf, ./desktop.nix): the wlroots one for screen sharing.
