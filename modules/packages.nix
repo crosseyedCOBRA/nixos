@@ -22,6 +22,32 @@ let
       install -Dm755 $src $out/bin/protonhax
     '';
   };
+
+  # WFHelper (github.com/WFHelper/WFHelper): Warframe companion with
+  # inventory pricing from warframe.market, a relic reward scanner and world
+  # state. Native Linux (an Electron AppImage), unlike AlecaFrame, which
+  # needs Overwolf in the game's Proton prefix. Not in nixpkgs; wrapped
+  # like nixpkgs wraps other AppImages. Its built-in updater can't replace a
+  # store path: to update, bump version and hash here.
+  wfhelper =
+    let
+      pname = "wfhelper";
+      version = "2.1.1";
+      src = pkgs.fetchurl {
+        url = "https://github.com/WFHelper/WFHelper/releases/download/v${version}/WFHelper-${version}.AppImage";
+        hash = "sha256-04lf525fLcWC9yI6Bw4PZn0MUZNUfKrypvVqfoCvRdM=";
+      };
+      contents = pkgs.appimageTools.extract { inherit pname version src; };
+    in
+    pkgs.appimageTools.wrapType2 {
+      inherit pname version src;
+      extraInstallCommands = ''
+        install -Dm644 ${contents}/wfhelper.desktop $out/share/applications/wfhelper.desktop
+        substituteInPlace $out/share/applications/wfhelper.desktop \
+          --replace-fail 'Exec=AppRun --no-sandbox %U' 'Exec=wfhelper %U'
+        install -Dm644 ${contents}/wfhelper.png $out/share/icons/hicolor/512x512/apps/wfhelper.png
+      '';
+    };
 in
 {
   environment.systemPackages = with pkgs; [
@@ -42,6 +68,7 @@ in
     firefox
     protonhax
     protontricks
+    wfhelper # Warframe companion, see above
     # Path of Building / PoB2 -- native Linux runtime, no Wine needed. zstd and
     # aws-lc: nixpkgs' Rust builds now link these crates' system libraries
     # instead of bundled copies, and the nixpkgs package doesn't provide them
