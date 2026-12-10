@@ -26,9 +26,15 @@ let
   # WFHelper (github.com/WFHelper/WFHelper): Warframe companion with
   # inventory pricing from warframe.market, a relic reward scanner and world
   # state. Native Linux (an Electron AppImage), unlike AlecaFrame, which
-  # needs Overwolf in the game's Proton prefix. Not in nixpkgs; wrapped
-  # like nixpkgs wraps other AppImages. Its built-in updater can't replace a
-  # store path: to update, bump version and hash here.
+  # needs Overwolf in the game's Proton prefix. Not in nixpkgs.
+  #
+  # Unpacked and patched to run directly, not wrapped with
+  # appimageTools.wrapType2: that runs it in a bubblewrap sandbox with its own
+  # user namespace, and from there the kernel won't let it read the memory
+  # of Warframe (in Steam's own sandbox) -- which it needs for "Read from the
+  # running game", the inventory login token. See ptrace_scope in
+  # ./gaming.nix. Its built-in updater can't replace a store path: to
+  # update, bump version and hash here.
   wfhelper =
     let
       pname = "wfhelper";
@@ -38,14 +44,40 @@ let
         hash = "sha256-04lf525fLcWC9yI6Bw4PZn0MUZNUfKrypvVqfoCvRdM=";
       };
       contents = pkgs.appimageTools.extract { inherit pname version src; };
+      # What Electron (Chromium) links or loads at runtime.
+      libs = with pkgs; [
+        alsa-lib at-spi2-atk at-spi2-core cairo cups dbus expat glib gtk3
+        libdrm libgbm libGL libnotify libpulseaudio libxkbcommon mesa nspr
+        nss pango stdenv.cc.cc.lib systemd vulkan-loader wayland
+        xorg.libX11 xorg.libXcomposite xorg.libXcursor xorg.libXdamage
+        xorg.libXext xorg.libXfixes xorg.libXi xorg.libXrandr
+        xorg.libXrender xorg.libXScrnSaver xorg.libXtst xorg.libxcb
+        xorg.libxshmfence
+      ];
     in
-    pkgs.appimageTools.wrapType2 {
-      inherit pname version src;
-      extraInstallCommands = ''
-        install -Dm644 ${contents}/wfhelper.desktop $out/share/applications/wfhelper.desktop
+    pkgs.stdenv.mkDerivation {
+      inherit pname version;
+      src = contents;
+      nativeBuildInputs = with pkgs; [ autoPatchelfHook makeWrapper ];
+      buildInputs = libs;
+      dontBuild = true;
+      installPhase = ''
+        mkdir -p $out/lib $out/bin
+        cp -r . $out/lib/wfhelper
+        chmod -R u+w $out/lib/wfhelper
+        cd $out/lib/wfhelper
+        # Old libraries bundled for other distros (nixpkgs provides
+        # what's needed), the setuid sandbox helper (Chromium uses user
+        # namespaces instead) and native modules for other platforms.
+        rm -rf usr/lib chrome-sandbox AppRun
+        find resources/app.asar.unpacked/node_modules/koffi/build/koffi \
+          -mindepth 1 -maxdepth 1 ! -name linux_x64 -exec rm -rf {} +
+        makeWrapper $out/lib/wfhelper/wfhelper $out/bin/wfhelper \
+          --prefix LD_LIBRARY_PATH : ${pkgs.lib.makeLibraryPath libs}
+        install -Dm644 wfhelper.desktop $out/share/applications/wfhelper.desktop
         substituteInPlace $out/share/applications/wfhelper.desktop \
           --replace-fail 'Exec=AppRun --no-sandbox %U' 'Exec=wfhelper %U'
-        install -Dm644 ${contents}/wfhelper.png $out/share/icons/hicolor/512x512/apps/wfhelper.png
+        install -Dm644 wfhelper.png $out/share/icons/hicolor/512x512/apps/wfhelper.png
       '';
     };
 in

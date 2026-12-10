@@ -59,4 +59,10 @@
   # of Dawnwalker) crash or fail to launch under Proton with the kernel's
   # default map-count limit.
   boot.kernel.sysctl."vm.max_map_count" = 2147483642;
+  # WFHelper (./packages.nix) reads Warframe's memory for the login token
+  # that fetches the inventory ("Read from the running game"), which Yama's
+  # default (1: a process may only read its own children) blocks. 0 lets
+  # any of my processes read any other of my processes, as without Yama;
+  # root-owned processes stay off-limits either way.
+  boot.kernel.sysctl."kernel.yama.ptrace_scope" = 0;
 }
