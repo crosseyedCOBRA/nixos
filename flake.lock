@@ -18,11 +18,11 @@
     "dwl": {
       "flake": false,
       "locked": {
-        "lastModified": 1796339955,
-        "narHash": "sha256-db/gNkL14r1o4DTPvDFCoDKCZyyDzxE2a5OnZLgOU2M=",
+        "lastModified": 1797113508,
+        "narHash": "sha256-P7klfbhKf4C+UQ9MTv1P8D7s4/dY9Lv1B2sS+syZXOg=",
         "owner": "crosseyedCOBRA",
         "repo": "dwl",
-        "rev": "87610bb9558c1bc8ebe5051a7840a33b088e3fb8",
+        "rev": "815323a54e175b97ad723670c52bd24c526406c6",
         "type": "github"
       },
       "original": {
