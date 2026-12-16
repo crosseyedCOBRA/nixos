@@ -165,8 +165,62 @@ ShellRoot {
                 left: true
                 right: true
             }
-            implicitHeight: 32
-            color: root.colorBg
+            // The bar is 32 px; the window is taller by the corner radius so
+            // the bar's colour can curve down into the screen at both ends
+            // (inverted corners), making the desktop below look rounded.
+            // Only the bar reserves space and takes clicks.
+            readonly property int barHeight: 32
+            // dwl's window corners (8 px + 2 px border = 10) plus its 4 px
+            // outer gap, so the curve is concentric with the windows' corners
+            // and the gap stays even. Change it with corner_radius/borderpx/
+            // gappov in ~/src/dwl/config.h.
+            readonly property int cornerRadius: 14
+            implicitHeight: barHeight + cornerRadius
+            exclusiveZone: barHeight
+            color: "transparent"
+            mask: Region { item: barBackground }
+
+            Rectangle {
+                id: barBackground
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.right: parent.right
+                height: bar.barHeight
+                color: root.colorBg
+            }
+
+            // The inverted corners: the bar colour in a square, minus a
+            // circle touching the bar and the screen edge.
+            Repeater {
+                model: [ "left", "right" ]
+
+                Canvas {
+                    required property string modelData
+                    readonly property color fill: root.colorBg
+                    onFillChanged: requestPaint()
+                    y: bar.barHeight
+                    x: modelData === "left" ? 0 : bar.width - width
+                    width: bar.cornerRadius
+                    height: bar.cornerRadius
+                    // The right one is the left one mirrored
+                    transform: Scale {
+                        origin.x: bar.cornerRadius / 2
+                        xScale: modelData === "left" ? 1 : -1
+                    }
+                    onPaint: {
+                        const ctx = getContext("2d");
+                        const r = bar.cornerRadius;
+                        ctx.reset();
+                        ctx.fillStyle = fill;
+                        ctx.beginPath();
+                        ctx.moveTo(0, 0);
+                        ctx.lineTo(r, 0);
+                        ctx.arc(r, r, r, -Math.PI / 2, Math.PI, true);
+                        ctx.closePath();
+                        ctx.fill();
+                    }
+                }
+            }
 
             // The primary monitor's bar gets the full set of readouts, the
             // others a reduced one -- the same split as waybar's config.
@@ -174,7 +228,7 @@ ShellRoot {
             readonly property bool isPrimary: modelData.name === "DP-1"
 
             Item {
-                anchors.fill: parent
+                anchors.fill: barBackground
                 anchors.leftMargin: 8
                 anchors.rightMargin: 8
 
@@ -901,29 +955,6 @@ ShellRoot {
                                           + (micWidget.source.audio.muted ? " (muted)" : "")
                                 }
                             }
-                        }
-                    }
-
-                    // Power menu
-                    Item {
-                        width: 22
-                        height: 22
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: "⏻"
-                            color: root.colorText
-                            font.pixelSize: 15
-                        }
-
-                        MouseArea {
-                            anchors.fill: parent
-                            onClicked: powerMenuProcess.running = true
-                        }
-
-                        Process {
-                            id: powerMenuProcess
-                            command: [ "power-menu" ]
                         }
                     }
                 }

@@ -15,9 +15,11 @@
       # recipe moves to a newer wlroots, keep building mine with 0.20:
       # whichever wlroots the recipe uses is swapped for it. Update this
       # together with the fork (to a dwl release for the newer wlroots).
+      # scenefx draws the rounded window corners (it replaces wlroots'
+      # renderer and scene in the fork).
       buildInputs = map
         (p: if lib.hasPrefix "wlroots" (p.pname or "") then pkgs.wlroots_0_20 else p)
-        old.buildInputs;
+        old.buildInputs ++ [ pkgs.scenefx pkgs.libGL ];
     });
     # Name the desktop, so xdg-desktop-portal picks dwl's portals
     # (dwl-portals.conf, ./desktop.nix): the wlroots one for screen sharing.

@@ -210,6 +210,11 @@ in
     Service = {
       ExecStart = "${inputs.quickshell.packages.${pkgs.stdenv.hostPlatform.system}.default}/bin/quickshell -p %h/.config/quickshell-awesome/shell.qml";
       Restart = "on-failure";
+      # Wait between restarts: right after a re-login it can crash a few
+      # times on the old session's dead display, and quick retries hit
+      # systemd's start limit (5 in 10 s), which then blocked the new
+      # session from starting it at all.
+      RestartSec = 3;
     };
   };
 
