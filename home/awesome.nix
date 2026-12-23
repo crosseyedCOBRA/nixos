@@ -208,7 +208,7 @@ in
       After = [ "graphical-session.target" ];
     };
     Service = {
-      ExecStart = "${inputs.quickshell.packages.${pkgs.stdenv.hostPlatform.system}.default}/bin/quickshell -p %h/.config/quickshell-awesome/shell.qml";
+      ExecStart = "${inputs.quickshell.packages.${pkgs.stdenv.hostPlatform.system}.default}/bin/quickshell -p %h/.config/quickshell/shell.qml";
       Restart = "on-failure";
       # Wait between restarts: right after a re-login it can crash a few
       # times on the old session's dead display, and quick retries hit
@@ -218,9 +218,10 @@ in
     };
   };
 
-  xdg.configFile."quickshell-awesome/shell.qml".source = ../quickshell/shell.qml;
-  xdg.configFile."quickshell-awesome/nix-snowflake-white.svg".source = ../assets/nix-snowflake-white.svg;
-  xdg.configFile."quickshell-awesome/awesome-view-tag.sh" = {
+  # The bar's config: ~/.config/quickshell, quickshell's own default place.
+  xdg.configFile."quickshell/shell.qml".source = ../quickshell/shell.qml;
+  xdg.configFile."quickshell/nix-snowflake-white.svg".source = ../assets/nix-snowflake-white.svg;
+  xdg.configFile."quickshell/view-tag.sh" = {
     source = ../awesome/view-tag.sh;
     executable = true;
   };

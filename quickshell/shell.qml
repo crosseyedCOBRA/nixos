@@ -305,7 +305,7 @@ ShellRoot {
                                 anchors.fill: parent
                                 onClicked: {
                                     awesomeViewTag.command = [
-                                        Qt.resolvedUrl("awesome-view-tag.sh").toString().replace("file://", ""),
+                                        Qt.resolvedUrl("view-tag.sh").toString().replace("file://", ""),
                                         bar.screen.name,
                                         modelData.name
                                     ];
