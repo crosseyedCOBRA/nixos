@@ -11,6 +11,10 @@
     package = pkgs.dwl.overrideAttrs (old: {
       src = inputs.dwl;
       version = "0.9-mine";
+      # Build that version into the binary too (`dwl -v`): the fork's
+      # config.mk would say 0.9-dev, and nixpkgs' recipe checks that
+      # `dwl -v` prints the package's version.
+      makeFlags = (old.makeFlags or [ ]) ++ [ "VERSION=0.9-mine" ];
       # My fork is dwl v0.9, written for wlroots 0.20. When nixpkgs' dwl
       # recipe moves to a newer wlroots, keep building mine with 0.20:
       # whichever wlroots the recipe uses is swapped for it. Update this
